@@ -1,0 +1,413 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Lernzielkontrolle · Notenrechner</title>
+<style>
+  :root {
+    --accent: #2563eb;
+    --accent-soft: #eff4ff;
+    --accent-line: #dbe6fe;
+    --bg: #fcfcfd;
+    --surface: #ffffff;
+    --border: #e8e8ec;
+    --border-strong: #d6d6dc;
+    --text: #1a1a1f;
+    --text-muted: #6b6b76;
+    --text-faint: #9a9aa4;
+    --radius: 14px;
+    --radius-sm: 9px;
+  }
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  html, body {
+    background: var(--bg);
+    color: var(--text);
+    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+    font-size: 16px;
+    line-height: 1.5;
+    -webkit-font-smoothing: antialiased;
+  }
+  .mono { font-variant-numeric: tabular-nums; font-feature-settings: "tnum" 1; }
+
+  .wrap {
+    max-width: 1180px;
+    margin: 0 auto;
+    padding: 40px 32px 64px;
+  }
+
+  header { margin-bottom: 20px; }
+  .left-col { min-width: 0; }
+  .eyebrow {
+    font-size: 0.74rem;
+    text-transform: uppercase;
+    letter-spacing: 0.14em;
+    color: var(--accent);
+    font-weight: 600;
+    margin-bottom: 6px;
+  }
+  h1 {
+    font-size: 1.9rem;
+    font-weight: 700;
+    letter-spacing: -0.02em;
+  }
+  .sub { color: var(--text-muted); font-size: 0.95rem; margin-top: 2px; }
+
+  .layout {
+    display: grid;
+    grid-template-columns: 1fr 420px;
+    gap: 28px;
+    align-items: start;
+  }
+
+  .card {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
+    padding: 24px;
+  }
+
+  /* Eingabe */
+  .field { margin-bottom: 18px; }
+  .field:last-of-type { margin-bottom: 0; }
+  .field label {
+    display: block;
+    font-size: 0.82rem;
+    font-weight: 600;
+    color: var(--text-muted);
+    margin-bottom: 7px;
+  }
+  .field input {
+    width: 100%;
+    padding: 12px 14px;
+    font-size: 1.25rem;
+    font-variant-numeric: tabular-nums;
+    border: 1px solid var(--border-strong);
+    border-radius: var(--radius-sm);
+    background: var(--surface);
+    color: var(--text);
+    transition: border-color 0.15s, box-shadow 0.15s;
+  }
+  .field input:focus {
+    outline: none;
+    border-color: var(--accent);
+    box-shadow: 0 0 0 3px var(--accent-soft);
+  }
+  /* native Browser-Validierung neutralisieren – wir validieren selbst */
+  .field input:invalid { border-color: var(--border-strong); box-shadow: none; }
+  .field input:invalid:focus { border-color: var(--accent); box-shadow: 0 0 0 3px var(--accent-soft); }
+  .field input.invalid {
+    border-color: #dc2626;
+    box-shadow: 0 0 0 3px #fef2f2;
+  }
+  .field .hint { font-size: 0.78rem; color: var(--text-faint); margin-top: 6px; }
+
+  .inputs-row { display: grid; grid-template-columns: 1fr 1fr; gap: 14px; }
+
+  /* Ergebnis */
+  .result {
+    margin-top: 22px;
+    padding: 22px 24px;
+    border-radius: var(--radius);
+    background: var(--accent-soft);
+    border: 1px solid var(--accent-line);
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 16px;
+  }
+  .result .label {
+    font-size: 0.78rem;
+    text-transform: uppercase;
+    letter-spacing: 0.1em;
+    color: var(--text-muted);
+    font-weight: 600;
+    margin-bottom: 2px;
+  }
+  .result .pct { font-size: 0.95rem; color: var(--text-muted); font-variant-numeric: tabular-nums; }
+  .result .grade {
+    font-size: 3.4rem;
+    font-weight: 700;
+    line-height: 1;
+    color: var(--accent);
+    letter-spacing: -0.03em;
+    font-variant-numeric: tabular-nums;
+  }
+  .result.empty { background: #f7f7f9; border-color: var(--border); }
+  .result.empty .grade { color: var(--text-faint); font-size: 2rem; }
+
+  /* Lookup-Tabelle */
+  .lookup h2 {
+    font-size: 0.82rem;
+    text-transform: uppercase;
+    letter-spacing: 0.1em;
+    color: var(--text-muted);
+    font-weight: 600;
+    margin-bottom: 8px;
+    padding: 0 4px;
+  }
+  .lookup-hint {
+    font-size: 0.78rem;
+    color: var(--text-faint);
+    line-height: 1.5;
+    padding: 0 4px;
+    margin-bottom: 14px;
+  }
+  table { width: 100%; border-collapse: collapse; font-size: 0.9rem; }
+  th {
+    text-align: left;
+    font-size: 0.7rem;
+    text-transform: uppercase;
+    letter-spacing: 0.06em;
+    color: var(--text-faint);
+    font-weight: 600;
+    padding: 0 10px 8px;
+    border-bottom: 1px solid var(--border);
+  }
+  th.r, td.r { text-align: right; }
+  td {
+    padding: 6px 10px;
+    border-bottom: 1px solid #f1f1f4;
+    font-variant-numeric: tabular-nums;
+  }
+  td.note { font-weight: 700; }
+  td.range { color: var(--text-muted); }
+  tr.active td {
+    background: var(--accent-soft);
+  }
+  tr.active td.note { color: var(--accent); }
+  tr.active td:first-child { border-top-left-radius: 7px; border-bottom-left-radius: 7px; }
+  tr.active td:last-child { border-top-right-radius: 7px; border-bottom-right-radius: 7px; }
+  tbody tr:last-child td { border-bottom: none; }
+
+  .switch {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    margin-top: 20px;
+    font-size: 0.88rem;
+    font-family: inherit;
+    color: var(--accent);
+    background: var(--surface);
+    cursor: pointer;
+    text-decoration: none;
+    font-weight: 500;
+    padding: 8px 14px;
+    border: 1px solid var(--accent-line);
+    border-radius: 999px;
+    transition: background 0.15s, border-color 0.15s, color 0.15s;
+  }
+  .switch:hover { background: var(--accent-soft); }
+
+  .foot {
+    margin-top: 28px;
+    font-size: 0.78rem;
+    color: var(--text-faint);
+    line-height: 1.6;
+  }
+
+  @media (max-width: 720px) {
+    .layout { grid-template-columns: 1fr; }
+    .lookup { order: 2; }
+  }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <div class="layout">
+    <div class="left-col">
+      <header>
+        <div class="eyebrow">Notenrechner</div>
+        <h1 id="titel">Lernzielkontrolle</h1>
+        <div class="sub">Punkte eingeben, Note ablesen.</div>
+      </header>
+
+      <div class="card">
+        <div class="inputs-row">
+          <div class="field">
+            <label for="erreichte">Erreichte Punkte</label>
+            <input type="number" id="erreichte" class="mono" step="1" min="0" inputmode="decimal" value="">
+          </div>
+          <div class="field">
+            <label for="maximal">Maximale Punkte</label>
+            <input type="number" id="maximal" class="mono" step="1" min="1" inputmode="decimal" value="20">
+          </div>
+        </div>
+        <div class="result" id="result">
+          <div>
+            <div class="label">Note</div>
+            <div class="pct" id="pct">–</div>
+          </div>
+          <div class="grade" id="grade">–</div>
+        </div>
+      </div>
+
+      <button type="button" class="switch" id="switch">Zu Kurztests wechseln →</button>
+    </div>
+
+    <div class="lookup card">
+      <h2 id="skala-titel">Prozenttabelle (Notenschlüssel)</h2>
+      <p class="lookup-hint">Intervalle [von, bis): die untere Grenze zählt zur Note, die obere zur nächstbesseren. Punkte beziehen sich auf die eingegebenen Maximalpunkte.</p>
+      <table>
+        <thead>
+          <tr><th>Note</th><th class="r">Prozent</th><th class="r" id="punkte-head">Punkte</th></tr>
+        </thead>
+        <tbody id="lookup-body"></tbody>
+      </table>
+    </div>
+  </div>
+</div>
+
+<script>
+  // Eingebettete Definition – identisch zu definition.json (single source of truth)
+  const DEFINITION = {"version": 1, "berechnung": {"prozent_formel": "prozent = erreichte_punkte / max_punkte * 100", "rundung": "keine paedagogische Rundung - voller Dezimalwert wird nachgeschlagen; nur Float-Hygiene: Prozentwert vor dem Nachschlagen auf 9 Nachkommastellen gerundet (Grenzen haben >= 0,5% Abstand)", "punktraster": 0.25, "intervall_regel": "halboffen [von, bis): untere Grenze inklusiv, obere exklusiv", "top_note": "bei genau 100% gilt die oberste Note (bis dort inklusiv)"}, "skalen": {"lernzielkontrollen": [{"note": "1", "von": 97.5, "bis": 100, "bis_inklusiv": true}, {"note": "1-", "von": 94.5, "bis": 97.5}, {"note": "1-2", "von": 90.5, "bis": 94.5}, {"note": "2+", "von": 86.5, "bis": 90.5}, {"note": "2", "von": 82.5, "bis": 86.5}, {"note": "2-", "von": 78.5, "bis": 82.5}, {"note": "2-3", "von": 74.5, "bis": 78.5}, {"note": "3+", "von": 70.5, "bis": 74.5}, {"note": "3", "von": 66.5, "bis": 70.5}, {"note": "3-", "von": 62.5, "bis": 66.5}, {"note": "3-4", "von": 58.5, "bis": 62.5}, {"note": "4+", "von": 54.5, "bis": 58.5}, {"note": "4", "von": 50.5, "bis": 54.5}, {"note": "4-", "von": 46.5, "bis": 50.5}, {"note": "4-5", "von": 40.5, "bis": 46.5}, {"note": "5+", "von": 34.5, "bis": 40.5}, {"note": "5", "von": 28.5, "bis": 34.5}, {"note": "5-", "von": 22.5, "bis": 28.5}, {"note": "5-6", "von": 16.5, "bis": 22.5}, {"note": "6", "von": 0, "bis": 16.5}], "kurztests": [{"note": "1", "von": 97.5, "bis": 100, "bis_inklusiv": true}, {"note": "1-2", "von": 92.5, "bis": 97.5}, {"note": "2", "von": 82.5, "bis": 92.5}, {"note": "2-3", "von": 77.5, "bis": 82.5}, {"note": "3", "von": 70.5, "bis": 77.5}, {"note": "3-4", "von": 64.5, "bis": 70.5}, {"note": "4", "von": 56.5, "bis": 64.5}, {"note": "4-5", "von": 46.5, "bis": 56.5}, {"note": "5", "von": 41.5, "bis": 46.5}, {"note": "5-6", "von": 34.5, "bis": 41.5}, {"note": "6", "von": 0, "bis": 34.5}]}};
+  // Modus-Konfiguration (Titel, Farben, Standard-Maximalpunkte je Skala)
+  const MODI = {"lernzielkontrollen": {"titel": "Lernzielkontrolle", "defaultMax": "20", "accent": "#2563eb", "accentSoft": "#eff4ff", "accentLine": "#dbe6fe", "andereKey": "kurztests", "andereLabel": "Zu Kurztests wechseln"}, "kurztests": {"titel": "Kurztest", "defaultMax": "16", "accent": "#0d9488", "accentSoft": "#effbf9", "accentLine": "#cdeee9", "andereKey": "lernzielkontrollen", "andereLabel": "Zu Lernzielkontrollen wechseln"}};
+  let modusKey = "lernzielkontrollen";   // Start mit Lernzielkontrolle
+  function skala() { return DEFINITION.skalen[modusKey]; }
+
+  // --- Kernlogik (identisch zu test_noten.py) ---
+  function prozent(erreichte, maximal) {
+    if (!(maximal > 0)) return NaN;
+    return erreichte / maximal * 100;
+  }
+  function noteAusProzent(pct) {
+    if (!isFinite(pct)) return null;
+    // Float-Hygiene: rohen Prozentwert auf 9 Nachkommastellen ziehen, damit
+    // z.B. 28.49999999999 wieder zu exakt 28,5 wird (Grenzen >= 0,5% Abstand).
+    pct = Math.round(pct * 1e9) / 1e9;
+    for (const stufe of skala()) {
+      const obenOk = stufe.bis_inklusiv ? pct <= stufe.bis : pct < stufe.bis;
+      if (pct >= stufe.von && obenOk) return stufe.note;
+    }
+    return null;
+  }
+
+  // --- Lookup-Tabelle aufbauen (bei jedem Moduswechsel neu) ---
+  const body = document.getElementById("lookup-body");
+  function baueTabelle() {
+    body.innerHTML = "";
+    for (const stufe of skala()) {
+      const tr = document.createElement("tr");
+      tr.dataset.note = stufe.note;
+      tr.dataset.von = stufe.von;
+      const bis = stufe.bis_inklusiv ? "100" : stufe.bis;
+      tr.innerHTML =
+        '<td class="note">' + stufe.note + '</td>' +
+        '<td class="r range">' + stufe.von + '–' + bis + '%</td>' +
+        '<td class="r punkte">–</td>';
+      body.appendChild(tr);
+    }
+  }
+
+  const RASTER = (DEFINITION.berechnung && DEFINITION.berechnung.punktraster) || 0.25;
+
+  // kleinste auf das Raster passende Punktzahl, die 'von'% erreicht
+  function punkteSchwelle(vonProzent, max) {
+    if (!(max > 0)) return null;
+    const roh = vonProzent / 100 * max;
+    // aufrunden auf Raster, kleine Float-Toleranz
+    const schritte = Math.ceil(roh / RASTER - 1e-9);
+    return schritte * RASTER;
+  }
+
+  function fmtPunkte(p) {
+    if (p === null) return "–";
+    // bis zu 2 Nachkommastellen, ohne unnoetige Nullen, deutsches Komma
+    return (Math.round(p * 100) / 100)
+      .toLocaleString("de-DE", { maximumFractionDigits: 2 });
+  }
+
+  function aktualisierePunkte(max) {
+    const head = document.getElementById("punkte-head");
+    if (!(max > 0)) {
+      head.textContent = "Punkte";
+      for (const tr of body.querySelectorAll("tr")) {
+        tr.querySelector(".punkte").textContent = "–";
+      }
+      return;
+    }
+    head.textContent = "ab Punkte";
+    for (const tr of body.querySelectorAll("tr")) {
+      const von = parseFloat(tr.dataset.von);
+      const schwelle = von === 0 ? 0 : punkteSchwelle(von, max);
+      tr.querySelector(".punkte").textContent = fmtPunkte(schwelle);
+    }
+  }
+
+  // --- UI ---
+  const elErr = document.getElementById("erreichte");
+  const elMax = document.getElementById("maximal");
+  const elGrade = document.getElementById("grade");
+  const elPct = document.getElementById("pct");
+  const elResult = document.getElementById("result");
+  const elTitel = document.getElementById("titel");
+  const elSkalaTitel = document.getElementById("skala-titel");
+  const elSwitch = document.getElementById("switch");
+
+  function fmtPct(p) {
+    return (Math.round(p * 10) / 10).toLocaleString("de-DE") + " %";
+  }
+
+  function update() {
+    const err = parseFloat(elErr.value);
+    const max = parseFloat(elMax.value);
+
+    aktualisierePunkte(max);
+
+    elErr.classList.remove("invalid");
+    elMax.classList.remove("invalid");
+
+    let fehler = false;
+    if (!isFinite(max) || max <= 0) { elMax.classList.add("invalid"); fehler = true; }
+    if (!isFinite(err) || err < 0) { elErr.classList.add("invalid"); fehler = true; }
+    if (isFinite(err) && isFinite(max) && err > max) { elErr.classList.add("invalid"); fehler = true; }
+
+    if (fehler) {
+      elGrade.textContent = "–";
+      elPct.textContent = "Bitte gültige Punkte eingeben";
+      elResult.classList.add("empty");
+      markiere(null);
+      return;
+    }
+
+    const p = prozent(err, max);
+    const note = noteAusProzent(p);
+    elGrade.textContent = note || "–";
+    elPct.textContent = fmtPct(p);
+    elResult.classList.remove("empty");
+    markiere(note);
+  }
+
+  function markiere(note) {
+    for (const tr of body.querySelectorAll("tr")) {
+      tr.classList.toggle("active", tr.dataset.note === note);
+    }
+  }
+
+  // Moduswechsel: Skala, Farben, Titel und Felder wie beim Oeffnen der
+  // jeweiligen Einzelseite zuruecksetzen.
+  function setzeModus(key) {
+    modusKey = key;
+    const m = MODI[key];
+    const root = document.documentElement.style;
+    root.setProperty("--accent", m.accent);
+    root.setProperty("--accent-soft", m.accentSoft);
+    root.setProperty("--accent-line", m.accentLine);
+    elTitel.textContent = m.titel;
+    elSkalaTitel.textContent = "Prozenttabelle (Notenschlüssel)";
+    document.title = m.titel + " · Notenrechner";
+    elSwitch.textContent = m.andereLabel + " →";
+    elErr.value = "";
+    elMax.value = m.defaultMax;
+    baueTabelle();
+    update();
+  }
+
+  elSwitch.addEventListener("click", () => setzeModus(MODI[modusKey].andereKey));
+  elErr.addEventListener("input", update);
+  elMax.addEventListener("input", update);
+  setzeModus("lernzielkontrollen");
+</script>
+</body>
+</html>
